@@ -219,8 +219,8 @@ int smf_sbi_discover_and_send(
         ogs_assert(xact->assoc_stream_id >= OGS_MIN_POOL_ID &&
                 xact->assoc_stream_id <= OGS_MAX_POOL_ID);
     }
-    if ((smf_ue->trace_data) || (smf_ue->trace.parent)) {
-        ogs_sbi_trace_create(xact->request, smf_ue->trace.parent, smf_ue->supi);
+    if ((smf_ue->trace_data) || (sess->trace_parent)) {
+        ogs_sbi_trace_create(xact->request, sess->trace_parent, smf_ue->supi);
     }
 
     r = ogs_sbi_discover_and_send(xact);
@@ -272,8 +272,8 @@ ogs_sbi_xact_t *smf_namf_comm_create_n1_n2_message_xact(
 
     xact->state = param->state;
 
-    if ((smf_ue->trace_data) || (smf_ue->trace.parent)) {
-        ogs_sbi_trace_create(xact->request, smf_ue->trace.parent, smf_ue->supi);
+    if ((smf_ue->trace_data) || (sess->trace_parent)) {
+        ogs_sbi_trace_create(xact->request, sess->trace_parent, smf_ue->supi);
     }
 
     if (stream) {
@@ -954,8 +954,8 @@ bool smf_sbi_send_sm_context_status_notify(smf_sess_t *sess)
         ogs_error("smf_namf_callback_build_sm_context_status() failed");
         return false;
     }
-    if ((smf_ue->trace_data) || (smf_ue->trace.parent)) {
-        ogs_sbi_trace_create(request, smf_ue->trace.parent, smf_ue->supi);
+    if ((smf_ue->trace_data) || (sess->trace_parent)) {
+        ogs_sbi_trace_create(request, sess->trace_parent, smf_ue->supi);
     }
 
     rc = ogs_sbi_send_request_to_client(

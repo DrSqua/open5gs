@@ -89,6 +89,20 @@ bool amf_sbi_send_request(
     return ogs_sbi_send_request_to_nf_instance(nf_instance, xact);
 }
 
+static void trace_request(ogs_sbi_request_t *request,
+        amf_ue_t *amf_ue, char **parent)
+{
+    if (!amf_ue->trace_data && !*parent)
+        return;
+
+    ogs_sbi_trace_create(request, *parent, amf_ue->supi);
+    if (!*parent && request->trace.span) {
+        char *tp = ogs_trace_span_get_traceparent(request->trace.span);
+        if (tp)
+            *parent = ogs_strdup(tp);
+    }
+}
+
 int amf_ue_sbi_discover_and_send(
         ogs_sbi_service_type_e service_type,
         ogs_sbi_discovery_option_t *discovery_option,
@@ -139,17 +153,7 @@ int amf_ue_sbi_discover_and_send(
     }
 
     xact->state = state;
-    if ((amf_ue->trace_data) || (amf_ue->trace.parent)) {
-        ogs_sbi_trace_create(xact->request, amf_ue->trace.parent, amf_ue->supi);
-
-        /* store the first trace parent id for subsequent requests*/
-        if (!amf_ue->trace.parent) {
-            char *tp = ogs_trace_span_get_traceparent(
-                    xact->request->trace.span);
-            if (tp)
-                amf_ue->trace.parent = ogs_strdup(tp);
-        }
-    }
+    trace_request(xact->request, amf_ue, &amf_ue->trace.parent);
 
     rv = ogs_sbi_discover_and_send(xact);
     if (rv != OGS_OK) {
@@ -202,16 +206,16 @@ int amf_sess_sbi_discover_and_send(
     }
 
     xact->state = state;
-    if ((amf_ue->trace_data) || (amf_ue->trace.parent)) {
-        ogs_sbi_trace_create(xact->request, amf_ue->trace.parent, amf_ue->supi);
-
-        /* store the first trace parent id for subsequent requests*/
-        if (!amf_ue->trace.parent) {
-            char *tp = ogs_trace_span_get_traceparent(
-                    xact->request->trace.span);
-            if (tp)
-                amf_ue->trace.parent = ogs_strdup(tp);
-        }
+    /* All sessions released by one deregistration share its new trace. */
+    if (build == amf_nsmf_pdusession_build_release_sm_context &&
+            (state == AMF_UE_INITIATED_DE_REGISTERED ||
+             state == AMF_NETWORK_INITIATED_IMPLICIT_DE_REGISTERED ||
+             state == AMF_NETWORK_INITIATED_EXPLICIT_DE_REGISTERED)) {
+        trace_request(xact->request, amf_ue, &amf_ue->trace.parent);
+        if (amf_ue->trace.parent)
+            sess->trace_parent = ogs_strdup(amf_ue->trace.parent);
+    } else {
+        trace_request(xact->request, amf_ue, &sess->trace_parent);
     }
 
     if (ran_ue)
@@ -535,17 +539,7 @@ int amf_sess_sbi_discover_by_nsi(
         return OGS_ERROR;
     }
 
-    if ((amf_ue->trace_data) || (amf_ue->trace.parent)) {
-        ogs_sbi_trace_create(xact->request, amf_ue->trace.parent, amf_ue->supi);
-
-        /* store the first trace parent id for subsequent requests*/
-        if (!amf_ue->trace.parent) {
-            char *tp = ogs_trace_span_get_traceparent(
-                    xact->request->trace.span);
-            if (tp)
-                amf_ue->trace.parent = ogs_strdup(tp);
-        }
-    }
+    trace_request(xact->request, amf_ue, &sess->trace_parent);
 
     xact->state = state;
 
@@ -661,6 +655,7 @@ void amf_sbi_send_release_session(
 
     ogs_assert(sess);
 
+    OGS_MEM_CLEAR(sess->trace_parent);
     r = amf_sess_sbi_discover_and_send(
             OGS_SBI_SERVICE_TYPE_NSMF_PDUSESSION, NULL,
             amf_nsmf_pdusession_build_release_sm_context,
@@ -739,17 +734,7 @@ bool amf_sbi_send_n1_n2_failure_notify(
         return false;
     }
 
-    if ((amf_ue->trace_data) || (amf_ue->trace.parent)) {
-        ogs_sbi_trace_create(request, amf_ue->trace.parent, amf_ue->supi);
-
-        /* store the first trace parent id for subsequent requests*/
-        if (!amf_ue->trace.parent) {
-            char *tp = ogs_trace_span_get_traceparent(
-                    request->trace.span);
-            if (tp)
-                amf_ue->trace.parent = ogs_strdup(tp);
-        }
-    }
+    trace_request(request, amf_ue, &sess->trace_parent);
 
     rc = ogs_sbi_send_request_to_client(
             client, client_notify_cb, request, NULL);
