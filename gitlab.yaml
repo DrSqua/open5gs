@@ -1,23 +1,22 @@
 publish-open5gs:
   stage: build
   image:
-    name: moby/buildkit:rootless
+    name: ghcr.io/osscontainertools/kaniko:v1.29.3-debug
     entrypoint: [""]
-  variables:
-    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push"'
   script:
     - |
-      workdir=$(mktemp -d)
+      # Kaniko preserves /kaniko across stages and excludes it from snapshots.
+      workdir=$(mktemp -d /kaniko/job.XXXXXX)
       DOCKER_CONFIG="$workdir/auth"
       export DOCKER_CONFIG
       trap 'rm -rf "$workdir"' EXIT
-      mkdir "$DOCKER_CONFIG" "$workdir/build"
+      mkdir "$DOCKER_CONFIG"
       auth=$(printf '%s:%s' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')
       printf '{"auths":{"%s":{"auth":"%s"}}}\n' "$CI_REGISTRY" "$auth" > "$DOCKER_CONFIG/config.json"
     - |
-      cat > "$workdir/build/Dockerfile" <<'DOCKERFILE'
+      cat > "$workdir/Dockerfile" <<'DOCKERFILE'
       FROM ubuntu:24.04 AS builder
 
       RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -55,8 +54,7 @@ publish-open5gs:
       DOCKERFILE
     - |
       image_tag="${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHA}"
-      buildctl-daemonless.sh build \
-        --frontend dockerfile.v0 \
-        --local context=. \
-        --local dockerfile="$workdir/build" \
-        --output "type=image,name=$image_tag,push=true"
+      /kaniko/executor \
+        --context "dir://$CI_PROJECT_DIR" \
+        --dockerfile "$workdir/Dockerfile" \
+        --destination "$image_tag"
