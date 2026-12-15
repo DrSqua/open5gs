@@ -218,6 +218,7 @@ void gmm_state_de_registered(ogs_fsm_t *s, amf_event_t *e)
             break;
 
         case AMF_TIMER_IMPLICIT_DEREGISTRATION:
+            AMF_UE_TRACE_PARENT_CLEAR(amf_ue);
 
             /*
              * TS 24.501
@@ -1022,6 +1023,7 @@ void gmm_state_registered(ogs_fsm_t *s, amf_event_t *e)
             break;
 
         case AMF_TIMER_IMPLICIT_DEREGISTRATION:
+            AMF_UE_TRACE_PARENT_CLEAR(amf_ue);
 
             /*
              * TS 24.501

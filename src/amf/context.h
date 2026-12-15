@@ -687,6 +687,7 @@ struct amf_ue_s {
 typedef struct amf_sess_s {
     ogs_sbi_object_t sbi;
     ogs_pool_id_t id;
+    char *trace_parent;
 
     uint8_t psi;            /* PDU Session Identity */
     uint8_t pti;            /* Procedure Trasaction Identity */

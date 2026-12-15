@@ -1128,7 +1128,6 @@ void smf_ue_remove(smf_ue_t *smf_ue)
     }
 
     SMF_UE_TRACE_DATA_CLEAR(smf_ue);
-    SMF_UE_TRACE_PARENT_CLEAR(smf_ue);
 
     ogs_pool_id_free(&smf_ue_pool, smf_ue);
 
@@ -1922,6 +1921,7 @@ void smf_sess_remove(smf_sess_t *sess)
 
     /* Free SBI object memory */
     ogs_sbi_object_free(&sess->sbi);
+    OGS_MEM_CLEAR(sess->trace_parent);
 
     if (sess->aaa_server_identifier.name)
         ogs_free(sess->aaa_server_identifier.name);

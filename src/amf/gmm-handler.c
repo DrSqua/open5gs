@@ -913,6 +913,7 @@ int gmm_handle_deregistration_request(amf_ue_t *amf_ue,
 
     xact_count = amf_sess_xact_count(amf_ue);
 
+    AMF_UE_TRACE_PARENT_CLEAR(amf_ue);
     state = AMF_UE_INITIATED_DE_REGISTERED;
 
     memset(&param, 0, sizeof(param));
@@ -1264,6 +1265,7 @@ int gmm_handle_ul_nas_transport(ran_ue_t *ran_ue, amf_ue_t *amf_ue,
              * when a PDU session release command with a Reactivation Request
              * and a PDU session release complete are sent simultaneously.
              */
+                OGS_MEM_CLEAR(sess->trace_parent);
                 sess->pdu_session_resource_release_response_received = false;
                 sess->pdu_session_release_complete_received = false;
             }
@@ -1660,6 +1662,11 @@ int gmm_handle_ul_nas_transport(ran_ue_t *ran_ue, amf_ue_t *amf_ue,
                 ogs_assert(r != OGS_ERROR);
                 return OGS_ERROR;
             }
+
+            /* Release Complete and the N2 response continue this trace. */
+            if (gsm_header->message_type ==
+                    OGS_NAS_5GS_PDU_SESSION_RELEASE_REQUEST)
+                OGS_MEM_CLEAR(sess->trace_parent);
 
             if (gsm_header->message_type ==
                     OGS_NAS_5GS_PDU_SESSION_RELEASE_COMPLETE) {

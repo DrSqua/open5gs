@@ -592,6 +592,8 @@ void smf_state_operational(ogs_fsm_t *s, smf_event_t *e)
                     ogs_assert(OGS_FSM_STATE(&sess->sm));
 
                     e->sess_id = sess->id;
+                    sess->trace_parent = ogs_sbi_trace_parent_copy(
+                            sess->trace_parent, &sbi_message);
                     e->h.sbi.message = &sbi_message;
                     ogs_fsm_dispatch(&sess->sm, e);
                 }
@@ -661,6 +663,8 @@ void smf_state_operational(ogs_fsm_t *s, smf_event_t *e)
                     ogs_assert(OGS_FSM_STATE(&sess->sm));
 
                     e->sess_id = sess->id;
+                    sess->trace_parent = ogs_sbi_trace_parent_copy(
+                            sess->trace_parent, &sbi_message);
                     e->h.sbi.message = &sbi_message;
                     ogs_fsm_dispatch(&sess->sm, e);
                 }
@@ -710,6 +714,8 @@ void smf_state_operational(ogs_fsm_t *s, smf_event_t *e)
                     ogs_assert(OGS_FSM_STATE(&sess->sm));
 
                     e->sess_id = sess->id;
+                    sess->trace_parent = ogs_sbi_trace_parent_copy(
+                            sess->trace_parent, &sbi_message);
                     e->h.sbi.message = &sbi_message;
                     ogs_fsm_dispatch(&sess->sm, e);
                 }
@@ -766,6 +772,8 @@ void smf_state_operational(ogs_fsm_t *s, smf_event_t *e)
                     break;
                 CASE(OGS_SBI_RESOURCE_NAME_TERMINATE)
 #endif
+                    sess->trace_parent = ogs_sbi_trace_parent_copy(
+                            sess->trace_parent, &sbi_message);
                     smf_npcf_smpolicycontrol_handle_terminate_notify(
                             sess, stream, &sbi_message);
                     break;
