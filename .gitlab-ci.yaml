@@ -1,0 +1,18 @@
+publish-open5gs:
+  stage: build
+  image: docker:28-cli
+  services:
+    - name: docker:28-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: /certs
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: /certs/client
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+  script:
+    - image_tag="${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHA}"
+    - docker build --tag "$image_tag" --file docker/runtime/Dockerfile .
+    - echo "$CI_REGISTRY_PASSWORD" | docker login --username "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker push "$image_tag"

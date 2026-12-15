@@ -1,0 +1,3 @@
+# GitLab discovers this filename by default.
+include:
+  - local: '/.gitlab-ci.yaml'

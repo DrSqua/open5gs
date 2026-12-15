@@ -126,3 +126,25 @@ export DEBEMAIL='acetcom@gmail.com'
   ```
   $ dpkg-buildpackage -d
   ```
+
+GitLab container registry
+-------------------------
+
+Each branch or tag push builds the checked-out commit with tracing enabled
+and publishes one image as `$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA`. The project
+needs its container registry enabled and a privileged Docker-in-Docker
+runner with a job-specific shared `/certs/client` volume for TLS.
+GitLab supplies the registry credentials. The default `.gitlab-ci.yml`
+includes the job from `.gitlab-ci.yaml`.
+
+To build locally from the repository root and check a daemon, run
+
+```sh
+docker build --tag open5gs:local --file docker/runtime/Dockerfile .
+docker run --rm open5gs:local open5gs-smfd -v
+```
+
+The image contains the Open5GS network functions under `/opt/open5gs`.
+It prints the AMF version by default. Override the command for each
+workload, for example `open5gs-amfd -c /opt/open5gs/etc/open5gs/amf.yaml`.
+Mount deployment-specific configuration and keys in place of the sample files.
