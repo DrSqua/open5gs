@@ -47,9 +47,10 @@ jobs:
 #    - name: Test Open5GS
 #      run: sudo meson test -C build -v crypt unit
 #
-  ubuntu-latest:
-    name: Build and Test on Ubuntu Latest
-    runs-on: ubuntu-latest
+  ubuntu:
+    name: Build and Test on Ubuntu 24.04
+    # Ubuntu 26.04 ships the MongoDB C driver 2.x. Open5GS needs libmongoc-1.0.
+    runs-on: ubuntu-24.04
     services:
       mongodb:
         image: mongo
@@ -65,11 +66,18 @@ jobs:
     - name: Install the dependencies for building the source code.
       run: |
           sudo apt update
-          sudo apt install python3-pip python3-setuptools python3-wheel ninja-build build-essential flex bison git libsctp-dev libgnutls28-dev libgcrypt-dev libssl-dev libidn11-dev libmongoc-dev libbson-dev libyaml-dev libnghttp2-dev libmicrohttpd-dev libcurl4-gnutls-dev libnghttp2-dev libtins-dev libtalloc-dev meson protobuf-compiler
+          sudo apt install -y cmake python3-pip python3-setuptools \
+             python3-wheel ninja-build build-essential flex bison git \
+             libsctp-dev libgnutls28-dev libgcrypt20-dev libssl-dev \
+             libidn11-dev libmongoc-dev libbson-dev libyaml-dev \
+             libnghttp2-dev libmicrohttpd-dev libcurl4-gnutls-dev \
+             libtins-dev libtalloc-dev meson protobuf-compiler \
+             libprotobuf-dev
     - name: Check out repository code
       uses: actions/checkout@main
     - name: Setup Meson Build
-      run: meson setup build
+      # Use the distro CMake 3.x for the pinned OpenTelemetry C++ SDK.
+      run: PATH="/usr/bin:$PATH" meson setup build -Dtrace=true -Dcpp_std=c++17
       env:
         CC: gcc
     - name : Build Open5GS
