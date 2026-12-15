@@ -132,8 +132,12 @@ GitLab container registry
 
 Each branch or tag push builds the checked-out commit with tracing enabled
 and publishes one image as `$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA`. The project
-needs its container registry enabled and a privileged Docker-in-Docker
-runner with a job-specific shared `/certs/client` volume for TLS.
+needs its container registry enabled. The job runs rootless BuildKit on
+the Kubernetes executor with `privileged = false`. The cluster must allow
+unprivileged user namespaces and the mounts required by
+[GitLab's rootless BuildKit setup](https://docs.gitlab.com/ci/docker/using_buildkit/#buildkit-rootless).
+Check the node and pod security policies if setup fails with "operation
+not permitted".
 GitLab supplies the registry credentials. The default `.gitlab-ci.yml`
 includes the job from `.gitlab-ci.yaml`.
 

@@ -1,18 +1,23 @@
 publish-open5gs:
   stage: build
-  image: docker:28-cli
-  services:
-    - name: docker:28-dind
-      alias: docker
+  image:
+    name: moby/buildkit:rootless
+    entrypoint: [""]
   variables:
-    DOCKER_HOST: tcp://docker:2376
-    DOCKER_TLS_CERTDIR: /certs
-    DOCKER_TLS_VERIFY: "1"
-    DOCKER_CERT_PATH: /certs/client
+    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push"'
   script:
-    - image_tag="${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHA}"
-    - docker build --tag "$image_tag" --file docker/runtime/Dockerfile .
-    - echo "$CI_REGISTRY_PASSWORD" | docker login --username "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
-    - docker push "$image_tag"
+    - |
+      DOCKER_CONFIG=$(mktemp -d)
+      export DOCKER_CONFIG
+      trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+      auth=$(printf '%s:%s' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')
+      printf '{"auths":{"%s":{"auth":"%s"}}}\n' "$CI_REGISTRY" "$auth" > "$DOCKER_CONFIG/config.json"
+    - |
+      image_tag="${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHA}"
+      buildctl-daemonless.sh build \
+        --frontend dockerfile.v0 \
+        --local context=. \
+        --local dockerfile=docker/runtime \
+        --output "type=image,name=$image_tag,push=true"
