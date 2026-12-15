@@ -2356,6 +2356,7 @@ void amf_sess_remove(amf_sess_t *sess)
         ogs_error("Session transaction [%d]",
                 ogs_list_count(&sess->sbi.xact_list));
     ogs_sbi_object_free(&sess->sbi);
+    OGS_MEM_CLEAR(sess->trace_parent);
 
     CLEAR_SESSION_CONTEXT(sess);
 

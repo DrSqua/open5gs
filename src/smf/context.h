@@ -197,13 +197,6 @@ typedef struct smf_ue_s {
     OpenAPI_trace_data_free(__sMF->trace_data); \
     __sMF->trace_data = NULL
     OpenAPI_trace_data_t *trace_data;
-
-    struct {
-#define SMF_UE_TRACE_PARENT_CLEAR(__sMF) \
-        OGS_MEM_CLEAR(__sMF->trace.parent)
-
-        char *parent;
-    } trace;
 } smf_ue_t;
 
 #define SMF_SESS_CLEAR(__sESS) \
@@ -294,6 +287,7 @@ typedef struct smf_bearer_s {
 typedef struct smf_sess_s {
     ogs_sbi_object_t sbi;
     ogs_pool_id_t id;
+    char *trace_parent;
 
     uint32_t        index;              /* An index of this node */
     ogs_pool_id_t   *smf_n4_seid_node;  /* A node of SMF-N4-SEID */
