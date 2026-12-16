@@ -1176,11 +1176,7 @@ bool smf_nsmf_handle_update_sm_context(
             smf_ue->trace_data = OpenAPI_trace_data_copy(smf_ue->trace_data,
                     SmContextUpdateData->trace_data);
         } else {
-            smf_sess_t *other = NULL;
-
             SMF_UE_TRACE_DATA_CLEAR(smf_ue);
-            ogs_list_for_each(&smf_ue->sess_list, other)
-                OGS_MEM_CLEAR(other->trace_parent);
         }
 
         sess->nsmf_param.trace_data = true;

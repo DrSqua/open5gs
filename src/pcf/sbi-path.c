@@ -133,7 +133,6 @@ static int pcf_sbi_discover_and_send(
         ogs_sbi_discovery_option_t *discovery_option,
         ogs_sbi_build_f build,
         void *context, ogs_sbi_stream_t *stream, void *data,
-        OpenAPI_trace_data_t *trace_data, char *traceparent,
         char *trace_ue_id)
 {
     ogs_sbi_xact_t *xact = NULL;
@@ -160,8 +159,8 @@ static int pcf_sbi_discover_and_send(
         ogs_assert(xact->assoc_stream_id >= OGS_MIN_POOL_ID &&
                 xact->assoc_stream_id <= OGS_MAX_POOL_ID);
     }
-    if ((trace_data) || (traceparent))
-        ogs_sbi_trace_create(xact->request, traceparent, trace_ue_id);
+    ogs_sbi_trace_create(xact->request,
+            ogs_sbi_stream_traceparent(stream), trace_ue_id);
 
     r = ogs_sbi_discover_and_send(xact);
     if (r != OGS_OK) {
@@ -184,7 +183,7 @@ int pcf_ue_am_sbi_discover_and_send(
     r = pcf_sbi_discover_and_send(
             pcf_ue_am->id, &pcf_ue_am->sbi, service_type, discovery_option,
             (ogs_sbi_build_f)build, pcf_ue_am, stream, data,
-            pcf_ue_am->trace_data, pcf_ue_am->trace.parent, pcf_ue_am->supi);
+            pcf_ue_am->supi);
     if (r != OGS_OK) {
         ogs_error("pcf_ue_am_sbi_discover_and_send() failed");
         ogs_assert(true ==
@@ -212,7 +211,7 @@ int pcf_sess_sbi_discover_and_send(
     r = pcf_sbi_discover_and_send(
             sess->id, &sess->sbi, service_type, discovery_option,
             (ogs_sbi_build_f)build, sess, stream, data,
-            pcf_ue_sm->trace_data, pcf_ue_sm->trace.parent, pcf_ue_sm->supi);
+            pcf_ue_sm->supi);
     if (r != OGS_OK) {
         ogs_error("pcf_sess_sbi_discover_and_send() failed");
         ogs_assert(true ==
@@ -636,6 +635,7 @@ bool pcf_sbi_send_smpolicycontrol_update_notify(
         pcf_sess_t *sess, OpenAPI_sm_policy_decision_t *SmPolicyDecision)
 {
     bool rc;
+    pcf_ue_sm_t *ue = NULL;
     ogs_sbi_request_t *request = NULL;
     ogs_sbi_client_t *client = NULL;
 
@@ -649,6 +649,10 @@ bool pcf_sbi_send_smpolicycontrol_update_notify(
         ogs_error("pcf_nsmf_callback_build_smpolicycontrol_update() failed");
         return false;
     }
+
+    ue = pcf_ue_sm_find_by_id(sess->pcf_ue_sm_id);
+    if (ue)
+        ogs_sbi_trace_create(request, ue->trace.parent, ue->supi);
 
     rc = ogs_sbi_send_request_to_client(
             client, client_notify_cb, request, NULL);

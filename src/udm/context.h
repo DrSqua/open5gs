@@ -78,13 +78,6 @@ struct udm_ue_s {
     __uDM->trace_data = NULL
     OpenAPI_trace_data_t *trace_data;
 
-    struct {
-#define UDM_UE_TRACE_PARENT_CLEAR(__uDM) \
-        OGS_MEM_CLEAR(__uDM->trace.parent)
-
-        char *parent;
-    } trace;
-
     ogs_list_t sess_list;
     ogs_list_t sdm_subscription_list;
 };

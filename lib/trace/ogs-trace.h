@@ -43,7 +43,6 @@ ogs_trace_span_t *ogs_trace_span_start(const char *name,
 void ogs_trace_span_stop(ogs_trace_span_t *span);
 
 void ogs_trace_span_update_name(ogs_trace_span_t *span, char *new_name);
-char *ogs_trace_span_get_traceparent(ogs_trace_span_t *span);
 void ogs_trace_span_add_attr(ogs_trace_span_t *span,
         const char *key, const char *val);
 void ogs_trace_span_add_attr_int(ogs_trace_span_t *span,

@@ -253,7 +253,6 @@ bool pcf_npcf_am_policy_control_handle_update(pcf_ue_am_t *pcf_ue_am,
 
     } else if (PolicyAssociationUpdateRequest->is_trace_req_null) {
         PCF_UE_AM_TRACE_DATA_CLEAR(pcf_ue_am);
-        PCF_UE_AM_TRACE_PARENT_CLEAR(pcf_ue_am);
     }
 
     memset(&header, 0, sizeof(header));
@@ -654,7 +653,6 @@ bool pcf_npcf_smpolicycontrol_handle_update(pcf_sess_t *sess,
 
     } else if (SmPolicyUpdateContextData->is_trace_req_null) {
         PCF_UE_AM_TRACE_DATA_CLEAR(pcf_ue_sm);
-        PCF_UE_AM_TRACE_PARENT_CLEAR(pcf_ue_sm);
     }
 
     /*

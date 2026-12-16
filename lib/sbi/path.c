@@ -577,6 +577,8 @@ int ogs_sbi_discover_only(ogs_sbi_xact_t *xact)
             return OGS_ERROR;
         }
 
+        ogs_sbi_trace_create(request,
+                ogs_sbi_request_traceparent(xact->request), NULL);
         rc = ogs_sbi_client_send_request(
                 client, ogs_sbi_client_handler, request,
                 OGS_UINT_TO_POINTER(xact->id));
@@ -710,6 +712,8 @@ bool ogs_sbi_send_request_with_sepp_discovery(
                 return false;
             }
 
+            ogs_sbi_trace_create(nrf_request,
+                    ogs_sbi_request_traceparent(xact->request), NULL);
             rc = ogs_sbi_client_send_request(
                     nrf_client, sepp_discover_handler, nrf_request,
                     OGS_UINT_TO_POINTER(xact->id));
@@ -1137,18 +1141,15 @@ static void build_default_discovery_parameter(
 int ogs_sbi_trace_create(ogs_sbi_request_t *request, char *traceparent,
         char *ue_id)
 {
+    if (!traceparent || !*traceparent)
+        return OGS_OK;
+
+    /* The mesh owns the wire context, even when local export is enabled. */
+    ogs_sbi_header_set(request->http.headers, OGS_SBI_TRACEPARENT, traceparent);
     request->trace.span = ogs_trace_span_start("todo",
             OGS_TRACE_KIND_CLIENT, traceparent);
-    if (request->trace.span) {
-        traceparent = ogs_trace_span_get_traceparent(request->trace.span);
-        if (traceparent) {
-            ogs_sbi_header_set(request->http.headers,
-                    "traceparent", traceparent);
-        }
-
-        if (ue_id)
-            ogs_trace_span_add_attr(request->trace.span, "5g.ueId", ue_id);
-    }
+    if (request->trace.span && ue_id)
+        ogs_trace_span_add_attr(request->trace.span, "5g.ueId", ue_id);
 
     return OGS_OK;
 }
