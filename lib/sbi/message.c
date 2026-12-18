@@ -937,6 +937,23 @@ ogs_sbi_response_t *ogs_sbi_build_response(
     return response;
 }
 
+char *ogs_sbi_request_traceparent(ogs_sbi_request_t *request)
+{
+    ogs_hash_index_t *hi;
+
+    if (!request || !request->http.headers)
+        return NULL;
+
+    for (hi = ogs_hash_first(request->http.headers);
+            hi; hi = ogs_hash_next(hi)) {
+        if (!ogs_strcasecmp(ogs_hash_this_key(hi), OGS_SBI_TRACEPARENT)) {
+            char *value = ogs_hash_this_val(hi);
+            return value && *value ? value : NULL;
+        }
+    }
+    return NULL;
+}
+
 int ogs_sbi_parse_request(
         ogs_sbi_message_t *message, ogs_sbi_request_t *request)
 {
@@ -1284,15 +1301,14 @@ int ogs_sbi_parse_request(
         } else if (!ogs_strcasecmp(ogs_hash_this_key(hi),
                     OGS_SBI_CUSTOM_CALLBACK)) {
             message->http.custom.callback = ogs_hash_this_val(hi);
-        } else if (!ogs_strcasecmp(ogs_hash_this_key(hi),
-                    OGS_SBI_TRACEPARENT)) {
-            request->trace.span = ogs_trace_span_start(request->h.uri,
-                OGS_TRACE_KIND_SERVER, ogs_hash_this_val(hi));
-            message->trace.parent =
-                    ogs_trace_span_get_traceparent(request->trace.span);
         }
     }
 
+    /* Borrow the inbound header independently of local span recording. */
+    message->trace.parent = ogs_sbi_request_traceparent(request);
+    if (message->trace.parent)
+        request->trace.span = ogs_trace_span_start(request->h.uri,
+                OGS_TRACE_KIND_SERVER, message->trace.parent);
     ogs_sbi_trace_add_req(request->trace.span, request, NULL);
 
     if (parse_content(message, &request->http) != OGS_OK) {

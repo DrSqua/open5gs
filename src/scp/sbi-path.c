@@ -1000,6 +1000,8 @@ static bool send_discover(
         return false;
     }
 
+    ogs_sbi_trace_create(request,
+            ogs_sbi_request_traceparent(assoc->request), NULL);
     rc = ogs_sbi_client_send_request(client, client_cb, request, assoc);
     ogs_expect(rc == true);
 

@@ -89,20 +89,6 @@ bool amf_sbi_send_request(
     return ogs_sbi_send_request_to_nf_instance(nf_instance, xact);
 }
 
-static void trace_request(ogs_sbi_request_t *request,
-        amf_ue_t *amf_ue, char **parent)
-{
-    if (!amf_ue->trace_data && !*parent)
-        return;
-
-    ogs_sbi_trace_create(request, *parent, amf_ue->supi);
-    if (!*parent && request->trace.span) {
-        char *tp = ogs_trace_span_get_traceparent(request->trace.span);
-        if (tp)
-            *parent = ogs_strdup(tp);
-    }
-}
-
 int amf_ue_sbi_discover_and_send(
         ogs_sbi_service_type_e service_type,
         ogs_sbi_discovery_option_t *discovery_option,
@@ -153,7 +139,7 @@ int amf_ue_sbi_discover_and_send(
     }
 
     xact->state = state;
-    trace_request(xact->request, amf_ue, &amf_ue->trace.parent);
+    ogs_sbi_trace_create(xact->request, amf_ue->trace.parent, amf_ue->supi);
 
     rv = ogs_sbi_discover_and_send(xact);
     if (rv != OGS_OK) {
@@ -206,16 +192,17 @@ int amf_sess_sbi_discover_and_send(
     }
 
     xact->state = state;
-    /* All sessions released by one deregistration share its new trace. */
+    /* All sessions released by one deregistration share its incoming context. */
     if (build == amf_nsmf_pdusession_build_release_sm_context &&
             (state == AMF_UE_INITIATED_DE_REGISTERED ||
              state == AMF_NETWORK_INITIATED_IMPLICIT_DE_REGISTERED ||
              state == AMF_NETWORK_INITIATED_EXPLICIT_DE_REGISTERED)) {
-        trace_request(xact->request, amf_ue, &amf_ue->trace.parent);
+        ogs_sbi_trace_create(xact->request, amf_ue->trace.parent, amf_ue->supi);
+        OGS_MEM_CLEAR(sess->trace_parent);
         if (amf_ue->trace.parent)
             sess->trace_parent = ogs_strdup(amf_ue->trace.parent);
     } else {
-        trace_request(xact->request, amf_ue, &sess->trace_parent);
+        ogs_sbi_trace_create(xact->request, sess->trace_parent, amf_ue->supi);
     }
 
     if (ran_ue)
@@ -539,7 +526,7 @@ int amf_sess_sbi_discover_by_nsi(
         return OGS_ERROR;
     }
 
-    trace_request(xact->request, amf_ue, &sess->trace_parent);
+    ogs_sbi_trace_create(xact->request, sess->trace_parent, amf_ue->supi);
 
     xact->state = state;
 
@@ -734,7 +721,7 @@ bool amf_sbi_send_n1_n2_failure_notify(
         return false;
     }
 
-    trace_request(request, amf_ue, &sess->trace_parent);
+    ogs_sbi_trace_create(request, sess->trace_parent, amf_ue->supi);
 
     rc = ogs_sbi_send_request_to_client(
             client, client_notify_cb, request, NULL);

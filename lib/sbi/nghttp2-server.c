@@ -42,6 +42,7 @@ static ogs_sbi_server_t *server_from_stream(ogs_sbi_stream_t *stream);
 
 static ogs_pool_id_t id_from_stream(ogs_sbi_stream_t *stream);
 static void *stream_find_by_id(ogs_pool_id_t id);
+static char *stream_traceparent(ogs_sbi_stream_t *stream);
 
 const ogs_sbi_server_actions_t ogs_nghttp2_server_actions = {
     server_init,
@@ -58,6 +59,7 @@ const ogs_sbi_server_actions_t ogs_nghttp2_server_actions = {
 
     id_from_stream,
     stream_find_by_id,
+    stream_traceparent,
 };
 
 struct h2_settings {
@@ -811,6 +813,11 @@ static ogs_pool_id_t id_from_stream(ogs_sbi_stream_t *stream)
 {
     ogs_assert(stream);
     return stream->id;
+}
+
+static char *stream_traceparent(ogs_sbi_stream_t *stream)
+{
+    return ogs_sbi_request_traceparent(stream->request);
 }
 
 static void *stream_find_by_id(ogs_pool_id_t id)

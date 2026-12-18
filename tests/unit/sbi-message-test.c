@@ -1021,10 +1021,48 @@ static void sbi_message_test10(abts_case *tc, void *param)
     }
 }
 
+static void sbi_traceparent_test(abts_case *tc, void *data)
+{
+    const char *parents[] = {
+        "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+        "00-11111111111111111111111111111111-2222222222222222-00",
+        NULL, ""
+    };
+    char *parent = NULL;
+    size_t i;
+
+    for (i = 0; i < OGS_ARRAY_SIZE(parents); i++) {
+        ogs_sbi_message_t message;
+        ogs_sbi_request_t *in = ogs_sbi_request_new();
+        ogs_sbi_request_t *out = ogs_sbi_request_new();
+
+        in->h.method = ogs_strdup("GET");
+        in->h.uri = ogs_strdup("/nnrf-disc/v1/nf-instances");
+        if (parents[i])
+            ogs_sbi_header_set(in->http.headers, "TraceParent", parents[i]);
+
+        ABTS_INT_EQUAL(tc, OGS_OK, ogs_sbi_parse_request(&message, in));
+        parent = ogs_sbi_trace_parent_copy(parent, &message);
+        ogs_sbi_message_free(&message);
+        ogs_sbi_request_free(in);
+
+        ABTS_INT_EQUAL(tc, OGS_OK, ogs_sbi_trace_create(out, parent, NULL));
+        ABTS_PTR_EQUAL(tc, NULL, out->trace.span);
+        if (parents[i] && *parents[i])
+            ABTS_STR_EQUAL(tc, parents[i],
+                    ogs_sbi_header_get(out->http.headers, OGS_SBI_TRACEPARENT));
+        else
+            ABTS_PTR_EQUAL(tc, NULL, ogs_sbi_request_traceparent(out));
+        ogs_sbi_request_free(out);
+    }
+    OGS_MEM_CLEAR(parent);
+}
+
 abts_suite *test_sbi_message(abts_suite *suite)
 {
     suite = ADD_SUITE(suite)
 
+    abts_run_test(suite, sbi_traceparent_test, NULL);
     abts_run_test(suite, sbi_message_test1, NULL);
     abts_run_test(suite, sbi_message_test2, NULL);
     abts_run_test(suite, sbi_message_test3, NULL);

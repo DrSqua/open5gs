@@ -219,9 +219,8 @@ int smf_sbi_discover_and_send(
         ogs_assert(xact->assoc_stream_id >= OGS_MIN_POOL_ID &&
                 xact->assoc_stream_id <= OGS_MAX_POOL_ID);
     }
-    if ((smf_ue->trace_data) || (sess->trace_parent)) {
-        ogs_sbi_trace_create(xact->request, sess->trace_parent, smf_ue->supi);
-    }
+    /* The AMF stream may already be closed when starting a policy request. */
+    ogs_sbi_trace_create(xact->request, sess->trace_parent, smf_ue->supi);
 
     r = ogs_sbi_discover_and_send(xact);
     if (r != OGS_OK) {
@@ -272,9 +271,7 @@ ogs_sbi_xact_t *smf_namf_comm_create_n1_n2_message_xact(
 
     xact->state = param->state;
 
-    if ((smf_ue->trace_data) || (sess->trace_parent)) {
-        ogs_sbi_trace_create(xact->request, sess->trace_parent, smf_ue->supi);
-    }
+    ogs_sbi_trace_create(xact->request, sess->trace_parent, smf_ue->supi);
 
     if (stream) {
         xact->assoc_stream_id = ogs_sbi_id_from_stream(stream);
@@ -1169,6 +1166,7 @@ bool smf_sbi_send_status_notify(smf_sess_t *sess)
         return false;
     }
 
+    ogs_sbi_trace_create(request, sess->trace_parent, NULL);
     rc = ogs_sbi_send_request_to_client(
             client, client_notify_cb, request, NULL);
     ogs_expect(rc == true);

@@ -113,6 +113,7 @@ static void child_main(void *data)
 
     while(fgets(buf, OGS_HUGE_LEN, out)) {
         printf("%s", buf);
+        fflush(stdout);
     }
 
     ret = ogs_proc_join(current, &out_return_code);

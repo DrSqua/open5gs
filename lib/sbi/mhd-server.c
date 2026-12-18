@@ -44,6 +44,7 @@ static ogs_sbi_server_t *server_from_stream(ogs_sbi_stream_t *stream);
 
 static ogs_pool_id_t id_from_stream(ogs_sbi_stream_t *stream);
 static void *stream_find_by_id(ogs_pool_id_t id);
+static char *stream_traceparent(ogs_sbi_stream_t *stream);
 
 const ogs_sbi_server_actions_t ogs_mhd_server_actions = {
     server_init,
@@ -59,6 +60,7 @@ const ogs_sbi_server_actions_t ogs_mhd_server_actions = {
     server_from_stream,
     id_from_stream,
     stream_find_by_id,
+    stream_traceparent,
 };
 
 static void run(short when, ogs_socket_t fd, void *data);
@@ -634,6 +636,11 @@ static ogs_pool_id_t id_from_stream(ogs_sbi_stream_t *stream)
 
     ogs_assert(sbi_sess);
     return sbi_sess->id;
+}
+
+static char *stream_traceparent(ogs_sbi_stream_t *stream)
+{
+    return ogs_sbi_request_traceparent(((ogs_sbi_session_t *)stream)->request);
 }
 
 static void *stream_find_by_id(ogs_pool_id_t id)

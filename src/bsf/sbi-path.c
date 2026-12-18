@@ -104,6 +104,7 @@ int bsf_sbi_discover_and_send(
     ogs_assert(xact->assoc_stream_id >= OGS_MIN_POOL_ID &&
             xact->assoc_stream_id <= OGS_MAX_POOL_ID);
 
+    ogs_sbi_trace_create(xact->request, ogs_sbi_stream_traceparent(stream), NULL);
     r = ogs_sbi_discover_and_send(xact);
     if (r != OGS_OK) {
         ogs_error("bsf_sbi_discover_and_send() failed");

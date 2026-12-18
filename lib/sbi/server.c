@@ -257,6 +257,12 @@ ogs_pool_id_t ogs_sbi_id_from_stream(ogs_sbi_stream_t *stream)
     return ogs_sbi_server_actions.id_from_stream(stream);
 }
 
+/* Borrowed until the stream completes. Copy into the outgoing request. */
+char *ogs_sbi_stream_traceparent(ogs_sbi_stream_t *stream)
+{
+    return ogs_sbi_server_actions.stream_traceparent(stream);
+}
+
 void *ogs_sbi_stream_find_by_id(ogs_pool_id_t id)
 {
     return ogs_sbi_server_actions.stream_find_by_id(id);

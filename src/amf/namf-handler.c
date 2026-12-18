@@ -90,6 +90,9 @@ int amf_namf_comm_handle_n1_n2_message_transfer(
         return OGS_ERROR;
     }
 
+    sess->trace_parent = ogs_sbi_trace_parent_copy(
+            sess->trace_parent, recvmsg);
+
     n1MessageContainer = N1N2MessageTransferReqData->n1_message_container;
     if (n1MessageContainer) {
         n1MessageContent = n1MessageContainer->n1_message_content;
@@ -390,9 +393,6 @@ int amf_namf_comm_handle_n1_n2_message_transfer(
             ogs_error("[%s] No N2 SM Content", amf_ue->supi);
             return OGS_ERROR;
         }
-
-        sess->trace_parent = ogs_sbi_trace_parent_copy(
-                sess->trace_parent, recvmsg);
 
         if (CM_IDLE(amf_ue)) {
             if (N1N2MessageTransferReqData->is_skip_ind == true &&
@@ -961,7 +961,6 @@ static int update_trace_data(OpenAPI_change_item_t *item_change,
     case OpenAPI_change_type__REMOVE:
         if (!strcmp(item_change->path, "/traceData")) {
             AMF_UE_TRACE_DATA_CLEAR(amf_ue);
-            AMF_UE_TRACE_PARENT_CLEAR(amf_ue);
             *trace_data_changed = true;
         }
         return OGS_OK;
@@ -1056,6 +1055,8 @@ int amf_namf_callback_handle_sdm_data_change_notify(
 
     if (amf_ue) {
         ran_ue_t *ran_ue = ran_ue_find_by_id(amf_ue->ran_ue_id);
+        amf_ue->trace.parent = ogs_sbi_trace_parent_copy(
+                amf_ue->trace.parent, recvmsg);
         if (!ran_ue) {
             ogs_error("NG context has already been removed");
             /* ran_ue is required for amf_ue_is_rat_restricted() */
@@ -1064,8 +1065,6 @@ int amf_namf_callback_handle_sdm_data_change_notify(
             state = AMF_NETWORK_INITIATED_IMPLICIT_DE_REGISTERED;
 
         } else if (amf_ue_is_rat_restricted(amf_ue)) {
-            amf_ue->trace.parent = ogs_sbi_trace_parent_copy(
-                    amf_ue->trace.parent, recvmsg);
             /*
              * - AMF_NETWORK_INITIATED_EXPLICIT_DE_REGISTERED
              * 1. UDM_UECM_DeregistrationNotification
@@ -1122,13 +1121,13 @@ int amf_namf_callback_handle_sdm_data_change_notify(
                 amf_sess_t *sess = NULL;
 
                 ogs_list_for_each(&amf_ue->sess_list, sess) {
-                    if (!amf_ue->trace_data)
-                        OGS_MEM_CLEAR(sess->trace_parent);
                     if (SESSION_CONTEXT_IN_SMF(sess)) {
                         amf_nsmf_pdusession_sm_context_param_t param;
 
                         memset(&param, 0, sizeof(param));
                         param.trace_data = true;
+                        sess->trace_parent = ogs_sbi_trace_parent_copy(
+                                sess->trace_parent, recvmsg);
 
                         r = amf_sess_sbi_discover_and_send(
                             OGS_SBI_SERVICE_TYPE_NSMF_PDUSESSION, NULL,

@@ -41,7 +41,6 @@ struct ogs_trace_tracer_s {
 struct ogs_trace_span_s
 {
     ot::nostd::shared_ptr<ot::trace::Span> span;
-    char *traceparent;
 };
 
 typedef struct ogs_trace_context_s
@@ -120,15 +119,7 @@ ogs_trace_span_t *ogs_trace_span_start(const char *name,
     }
 
     auto span = self.tracer->tracer->StartSpan(name, options);
-    ot::trace::Scope scope = self.tracer->tracer->WithActiveSpan(span);
-
-    auto propagator =
-            ot::context::propagation::GlobalTextMapPropagator::GetGlobalPropagator();
-    auto current_ctx = ot::context::RuntimeContext::GetCurrent();
-    propagator->Inject(carrier, current_ctx);
-
-    traceparent = carrier.Get(ot::trace::propagation::kTraceParent).data();
-    return new ogs_trace_span_t{ span, ogs_strdup(traceparent) };
+    return new ogs_trace_span_t{ span };
 }
 
 void ogs_trace_span_stop(ogs_trace_span_t *span)
@@ -139,8 +130,6 @@ void ogs_trace_span_stop(ogs_trace_span_t *span)
         return;
 
     span->span->End();
-    if (span->traceparent)
-        ogs_free(span->traceparent);
     delete span;
 }
 
@@ -152,14 +141,6 @@ void ogs_trace_span_update_name(ogs_trace_span_t *span, char *new_name)
     ogs_assert(new_name);
 
     span->span->UpdateName(new_name);
-}
-
-char *ogs_trace_span_get_traceparent(ogs_trace_span_t *span)
-{
-    if (!span)
-        return NULL;
-
-    return span->traceparent;
 }
 
 void ogs_trace_span_add_attr(ogs_trace_span_t *span,
